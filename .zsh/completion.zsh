@@ -2,6 +2,9 @@
 # site-functions directory, where `mise completion zsh --install` writes _mise
 fpath=($HOME/.zsh/completions ${XDG_DATA_HOME:-$HOME/.local/share}/zsh/site-functions $fpath)
 
+# Dedupe using -U because brew shellenv already exports fpath
+typeset -U fpath
+
 # Register completion functions
 zstyle ':completion:*' completer _extensions _complete _approximate
 
