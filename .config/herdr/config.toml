@@ -6,7 +6,9 @@ onboarding = false
 # "terminal" uses the host terminal's ANSI palette
 name = "terminal"
 
-auto_switch = false
+auto_switch = true
+dark_name = "terminal"
+light_name = "terminal"
 [keys]
 prefix = "ctrl+space"
 
