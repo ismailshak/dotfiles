@@ -9,6 +9,24 @@ name = "terminal"
 auto_switch = true
 dark_name = "terminal"
 light_name = "terminal"
+
+# Hex values match WezTerm's iceberg schemes. What each token colours (herdr 0.9.5 source, undocumented):
+#   overlay0       unfocused pane borders and the sidebar's grey text; herdr has no separate border token
+#   accent         focused pane border; must stay distinct from overlay0
+#   surface_dim    sidebar divider and scrollbar track
+#   active_row_bg  highlighted sidebar row; dark so overlay0 text stays readable on it
+[theme.custom.dark]
+overlay0 = "#7c819a"
+accent = "#84a0c6"
+surface_dim = "#2a2e3f"
+active_row_bg = "#272c42"
+
+[theme.custom.light]
+overlay0 = "#737992"
+accent = "#2d539e"
+surface_dim = "#d2d4dc"
+active_row_bg = "#cad0de"
+
 [keys]
 prefix = "ctrl+space"
 
@@ -51,6 +69,8 @@ height = "80%"
 
 [ui]
 hide_tab_bar_when_single_tab = true
+pane_outer_borders = false
+pane_gaps = false
 
 [ui.toast]
 # Ask WezTerm to show a macOS notification when a background agent finishes or needs input
