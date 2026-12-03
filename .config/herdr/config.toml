@@ -33,10 +33,11 @@ prefix = "ctrl+space"
 split_vertical = "prefix+|"
 split_horizontal = ['prefix+"', "prefix+minus"]
 
-focus_pane_left = ["prefix+left", "ctrl+h"]
-focus_pane_down = ["prefix+down", "ctrl+j"]
-focus_pane_up = ["prefix+up", "ctrl+k"]
-focus_pane_right = ["prefix+right", "ctrl+l"]
+# ctrl+h/j/k/l are bound to herdr-nvim-nav plugin actions instead
+focus_pane_left = "prefix+left"
+focus_pane_down = "prefix+down"
+focus_pane_up = "prefix+up"
+focus_pane_right = "prefix+right"
 
 resize_pane_left = "prefix+h"
 resize_pane_down = "prefix+j"
@@ -50,6 +51,29 @@ workspace_picker = ["prefix+w", "prefix+shift+s"]
 
 # Moved off the default prefix+shift+p, which the popup shell uses
 rename_pane = "prefix+comma"
+
+# Ctrl+h/j/k/l move between herdr panes, and between Neovim splits in a pane running Neovim
+# Needs the plugin:
+#   herdr plugin install aimdevlee/herdr-nvim-nav --ref ec047fd6d8d0269d54a34e9405af28d8aad4c8f0 --yes
+[[keys.command]]
+key = "ctrl+h"
+type = "plugin_action"
+command = "herdr-nvim-nav.left"
+
+[[keys.command]]
+key = "ctrl+j"
+type = "plugin_action"
+command = "herdr-nvim-nav.down"
+
+[[keys.command]]
+key = "ctrl+k"
+type = "plugin_action"
+command = "herdr-nvim-nav.up"
+
+[[keys.command]]
+key = "ctrl+l"
+type = "plugin_action"
+command = "herdr-nvim-nav.right"
 
 # One-shot popup shell; exit it to close the popup
 [[keys.command]]
