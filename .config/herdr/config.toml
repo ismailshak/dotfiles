@@ -52,6 +52,9 @@ workspace_picker = ["prefix+w", "prefix+shift+s"]
 # Moved off the default prefix+shift+p, which the popup shell uses
 rename_pane = "prefix+comma"
 
+# The default key, prefix+shift+d, opens the ndiff popup instead
+close_workspace = "prefix+shift+x"
+
 # Ctrl+h/j/k/l move between herdr panes, and between Neovim splits in a pane running Neovim
 # Needs the herdr-nvim-nav plugin, installed by its lazy.nvim build hook in Neovim (re-run with `:Lazy build herdr-nvim-nav`)
 [[keys.command]]
@@ -82,13 +85,13 @@ command = 'exec "${SHELL:-sh}"'
 width = "80%"
 height = "80%"
 
-# Knowledge-base beads in a popup; CLICOLOR_FORCE keeps bd colors through less; press q to close
+# Repo's changes in nvim
 [[keys.command]]
-key = "prefix+t"
+key = "prefix+shift+d"
 type = "popup"
-command = "cd ~/knowledge && CLICOLOR_FORCE=1 bd list --no-pager | less -R"
-width = "80%"
-height = "80%"
+command = "exec zsh -ic ndiff"
+width = "90%"
+height = "90%"
 
 [ui]
 hide_tab_bar_when_single_tab = true
