@@ -2,6 +2,7 @@ alfred
 discord
 dropbox
 firefox
+ghostty
 iterm2
 logitech-g-hub
 obsidian
