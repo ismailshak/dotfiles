@@ -1,11 +1,9 @@
 alfred
-arc
 discord
 dropbox
 firefox
 iterm2
 logitech-g-hub
-notion
 obsidian
 postman
 qmk-toolbox
