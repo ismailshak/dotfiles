@@ -24,6 +24,9 @@ sync_dots:
 	cat "$$tmp" > $(HOME)/.zshenv && rm -f "$$tmp"; \
 	}
 
+	# .gitconfig includes ~/.gitconfig_local for machine-local settings
+	touch $(HOME)/.gitconfig_local
+
 
 sync_icons:
 	cp -f $(CURRENT_DIR)/icons/wezterm.icns /Applications/WezTerm.app/Contents/Resources/terminal.icns
