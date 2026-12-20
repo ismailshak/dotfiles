@@ -65,7 +65,9 @@ step() {
     shift
   done
 
-  if ((${#guard[@]})) && "${guard[@]}" &>/dev/null; then
+  # The guard runs under the spinner too, because some guards wait on the network
+  if ((${#guard[@]})) && spin "$label" "${guard[@]}" &>/dev/null; then
+    tty $'\r\033[0K'
     skip "$label"
     return 0
   fi
