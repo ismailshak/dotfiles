@@ -1,10 +1,10 @@
 # macOS
 
-The modules `bootstrap.sh` runs, in order.
+The modules `bootstrap.sh` runs, in order, each in `modules/<name>.sh`.
 
-- `preflight` - Xcode CLT, internet, sudo
-- `packages` - Homebrew formulas, mise, gh, the git identity prompt, dotfiles, terminfo
-- `settings` - `defaults write` commands
-- `apps` - casks, fonts, icons
-- `repos` - clone GitHub repos, set up neovim
-- `manual` - list the steps done by hand
+- `preflight` - checks the machine can run the bootstrap
+- `packages` - command-line tools, GitHub access and the dotfiles clone
+- `settings` - macOS defaults
+- `apps` - apps from `packages/casks.txt`, fonts and icons
+- `repos` - my GitHub repos and the neovim setup
+- `manual` - lists the steps left to do by hand

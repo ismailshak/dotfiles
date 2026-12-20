@@ -9,21 +9,22 @@
 
 A profile is `profiles/<name>.sh`. It sets `MODULES`, and any variables the modules read:
 
-- `MISE_SYSTEM_WIDE` - `1` installs the mise tools for all users (see [mise](#mise)). Unset, they go in the user's home like on macOS. Only `--atlas` sets it. Preflight stops `--wsl` outside WSL and `--atlas` inside it, by checking `$WSL_DISTRO_NAME`.
+- `MISE_SYSTEM_WIDE` - `1` installs the mise tools for all users (see [mise](#mise)). Unset, they go in the user's home like on macOS.
+- `INSTALL_CLAUDE` - `1` installs Claude Code in the user's home.
 
-The modules:
+The modules, each in `modules/<name>.sh`:
 
-- `preflight` - debian, WSL or not, internet, sudo. Runs first in every profile.
-- `wsl` - `/etc/wsl.conf` (systemd on, no Windows PATH), `win32yank.exe`, the `code` link. It sets each key without touching the rest of the file. It stops when it changed `wsl.conf`, or while the Windows PATH is still appended, until the distro restarts: run `wsl --shutdown` in PowerShell, open Debian and rerun. The restart also applies `.wslconfig`.
-- `base` - apt, GitHub releases, the daily unattended-upgrades run
-- `devtools` - mise and its tools, docker and its daemon config, gh, the git identity prompt, dotfiles, terminfo
-- `users` - sudo, docker and adm groups, zsh
-- `access` - authorized key, sshd hardening, mDNS packages and config, tailscale
-- `secrets` - age keys for sops, the sops link
-- `apps` - the `apps` service user, the compose stack as a systemd service
-- `health` - the unattended-upgrades policy, ufw, journald config
-- `backups` - the restic link, restic timer, backup and restore scripts
-- `repos` - clones my GitHub repos, links the neovim config and restores its plugins
+- `preflight` - checks the machine fits the profile. Runs first in every profile, and stops `--wsl` outside WSL and `--atlas` inside it.
+- `wsl` - WSL-only system config and the links to Windows programs. It stops when a change needs the distro to restart: run `wsl --shutdown` in PowerShell, open Debian and rerun. The restart also applies `.wslconfig`.
+- `base` - system packages from the manifests in `packages/`, and unattended upgrades
+- `devtools` - dev tools, GitHub access and the dotfiles clone
+- `users` - the user's groups and shell
+- `access` - SSH and remote access
+- `secrets` - the keys sops decrypts with
+- `apps` - the compose stack and the user it runs as
+- `health` - upgrade policy, firewall and logs
+- `backups` - scheduled backups and the restore script
+- `repos` - my GitHub repos and the neovim setup
 
 [`lib.sh`](./lib.sh) holds the helpers more than one module uses.
 

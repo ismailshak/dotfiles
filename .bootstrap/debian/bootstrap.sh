@@ -62,4 +62,7 @@ else
   export PATH="$USER_HOME/.local/share/mise/shims:$PATH"
 fi
 
+# INSTALL_CLAUDE=1 in a profile installs Claude Code for the user
+INSTALL_CLAUDE="${INSTALL_CLAUDE:-0}"
+
 run_modules "${ARGS[@]}"

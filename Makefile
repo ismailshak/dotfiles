@@ -5,6 +5,7 @@ sync_dots:
 	[ -e ~/.gitconfig ] || ln -s $(CURRENT_DIR)/.gitconfig ~/.gitconfig
 	[ -e ~/.tmux.conf ] || ln -s $(CURRENT_DIR)/.tmux.conf ~/.tmux.conf
 	[ -e ~/.hushlogin ] || ln -s $(CURRENT_DIR)/.hushlogin ~/.hushlogin
+	[ ! -x ~/.local/bin/claude ] || [ -e ~/.claude/statusline.sh ] || { mkdir -p ~/.claude && ln -s $(CURRENT_DIR)/.claude/statusline.sh ~/.claude/statusline.sh; }
 	
 	@for item in $(CURRENT_DIR)/.config/*; do \
 	target="$$HOME/.config/$$(basename $$item)"; \

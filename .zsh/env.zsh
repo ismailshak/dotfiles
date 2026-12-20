@@ -5,6 +5,9 @@
 # mise shims, so tools like jq resolve in yabai/skhd scripts
 export PATH="$HOME/.local/share/mise/shims:$PATH"
 
+# User-installed binaries like claude. On Debian mise is not in here, so mise activate does not add it.
+export PATH="$HOME/.local/bin:$PATH"
+
 # Set default editor
 export EDITOR="nvim"
 

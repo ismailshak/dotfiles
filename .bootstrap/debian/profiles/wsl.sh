@@ -6,3 +6,5 @@
 
 # shellcheck disable=SC2034
 MODULES=(wsl base devtools users repos)
+
+INSTALL_CLAUDE=1

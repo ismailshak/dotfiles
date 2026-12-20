@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# .bootstrap/debian/modules/devtools.sh - mise and its tools, Docker, gh and the GitHub SSH key, the dotfiles clone and terminfo.
+# .bootstrap/debian/modules/devtools.sh - mise and its tools, Docker, gh and the GitHub SSH key, the dotfiles clone, terminfo and Claude Code.
 
 install_docker() {
   sudo install -m 0755 -d /etc/apt/keyrings
@@ -81,6 +81,11 @@ link_mise_system_config() {
     sudo mise trust "$MISE_SYSTEM_CONFIG"
 }
 
+# The native installer puts claude in ~/.local/bin and updates it in the background
+install_claude() {
+  curl -fsSL https://claude.ai/install.sh | bash
+}
+
 clone_dotfiles() {
   env GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=no" gh repo clone "$DOTFILES_REPO" "$CODE_DIR/dotfiles"
 }
@@ -107,6 +112,9 @@ run_devtools() {
   ask_git_identity
   step "git identity" git_identity_set -- set_git_identity "$GIT_NAME" "$GIT_EMAIL"
   step "dotfiles" test -d "$CODE_DIR/dotfiles" -- clone_dotfiles
+  if [[ $INSTALL_CLAUDE == 1 ]]; then
+    step "claude code" test -x "$USER_HOME/.local/bin/claude" -- install_claude
+  fi
   step "dotfiles sync" false -- make -C "$CODE_DIR/dotfiles" sync_dots
   if [[ $MISE_SYSTEM_WIDE == 1 ]]; then
     step "mise system config" [ "$(readlink "$MISE_SYSTEM_CONFIG")" = "$CODE_DIR/dotfiles/.config/mise/config.toml" ] -- link_mise_system_config
