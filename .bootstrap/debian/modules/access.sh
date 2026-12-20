@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
 #
 # .bootstrap/debian/modules/access.sh - configure SSH and Tailscale access
-#
-# (depends on tailscale [packages.sh])
 
 LAN_IP="$(hostname -I | awk '{print $1}')"
 LAN_IF="$(ip -o route show default | awk '{print $5; exit}')"
@@ -46,6 +44,7 @@ run_access() {
   ask "Your SSH public key (cat ~/.ssh/id_atlas.pub on your machine):" PUBKEY
   step "authorized_keys" grep -qsF "$PUBKEY" "$USER_HOME/.ssh/authorized_keys" -- authorize_key
   step "sshd hardening" test -f "$SSHD_HARDENING" -- harden_sshd
+  step "mdns packages" dpkg -s avahi-daemon libnss-mdns -- sudo apt-get install -y avahi-daemon libnss-mdns
   step "mdns" systemctl is-active --quiet avahi-daemon -- sudo systemctl enable --now avahi-daemon
   step "mdns on $LAN_IF only" grep -qx "allow-interfaces=$LAN_IF" "$AVAHI_CONF" -- mdns_lan_only
 

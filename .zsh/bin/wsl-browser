@@ -1,0 +1,4 @@
+#!/bin/sh
+# explorer.exe opens the URL in the Windows default browser, and exits 1 even when it works
+/mnt/c/Windows/explorer.exe "$1"
+exit 0

@@ -1,13 +1,13 @@
 # Core
 age
 aptitude
-avahi-daemon
 build-essential
 curl
 git
-libnss-mdns
+gnupg
 rsync
 sqlite3
 tree
+unattended-upgrades
 unzip
 zsh

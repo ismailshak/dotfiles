@@ -16,3 +16,6 @@ export MANPAGER="nvim +Man!"
 
 # Add Cargo bin to PATH
 [ -d "$HOME/.cargo/bin" ] && . "$HOME/.cargo/env"
+
+# Open links in the Windows browser from WSL (gh --web, fzf ctrl-o)
+[ -n "$WSL_DISTRO_NAME" ] && export BROWSER="$HOME/.zsh/bin/wsl-browser"

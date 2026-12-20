@@ -1,10 +1,10 @@
 #!/usr/bin/env sh
 #
 # Clones this repo to /tmp/dotfiles and runs the bootstrap for the current OS.
-# Arguments are passed to bootstrap.sh: append `-s -- --only <module>` to the `sh` below to run one module.
+# Arguments after `sh -s --` are passed to bootstrap.sh. `--only <module>` runs one module.
 #
 # macOS:  curl -fsSL https://raw.githubusercontent.com/ismailshak/dotfiles/main/.bootstrap/install.sh | sh
-# Debian: wget -qO- https://raw.githubusercontent.com/ismailshak/dotfiles/main/.bootstrap/install.sh | sh
+# Debian: wget -qO- https://raw.githubusercontent.com/ismailshak/dotfiles/main/.bootstrap/install.sh | sh -s -- --wsl
 
 set -e
 

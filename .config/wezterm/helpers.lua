@@ -7,7 +7,7 @@ local M = {}
 
 function M.get_domain()
 	if utils.is_windows() then
-		return "WSL:Ubuntu"
+		return "WSL:Debian"
 	end
 
 	return "local"

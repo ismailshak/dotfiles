@@ -20,7 +20,11 @@ run_secrets() {
 
   ask_multiline "Paste the age private key (from 1Password)" AGE_KEY
 
+  # The apps module creates this user too. The key has to be in its home before the stack starts.
+  step "service user: $APPS_USER" id "$APPS_USER" -- create_apps_user
   step "age key for $APPS_USER" test -f "${APPS_DIR}/.config/sops/age/keys.txt" -- install_age_key "$APPS_USER"
   step "age key for $USERNAME" test -f "${USER_HOME}/.config/sops/age/keys.txt" -- install_age_key "$USERNAME"
+  # Linking these because they run from systemd units that don't read mise's install dir on the shell's PATH
+  step "sops → /usr/local/bin" mise_binary_linked sops -- link_mise_binary sops
   step "install apps-up.sh" test -f /usr/local/bin/apps-up.sh -- install_system_file bin/apps-up.sh /usr/local/bin/apps-up.sh 0755
 }

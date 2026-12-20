@@ -2,7 +2,7 @@
 #
 # .bootstrap/debian/modules/backups.sh - set up snapshots and remote back ups
 #
-# (depends on Docker [packages.sh] and the age key [secrets.sh])
+# (depends on Docker [devtools.sh] and the age key [secrets.sh])
 
 RESTIC_ENV_FILE="/etc/restic/env"
 
@@ -46,6 +46,8 @@ run_backups() {
   ask -s "Backblaze app key:" BACKBLAZE_APP_KEY
   ask -s "Healthcheck URL:" HC_URL
 
+  # Linked because the restic unit runs from systemd, which doesn't read mise's install dir on the shell's PATH
+  step "restic → /usr/local/bin" mise_binary_linked restic -- link_mise_binary restic
   step "restic env file" false -- configure_restic_env "$RESTIC_REPOSITORY" "$RESTIC_PASSWORD" "$BACKBLAZE_KEY_ID" "$BACKBLAZE_APP_KEY" "$HC_URL"
   step "install backup-server.sh" test -f /usr/local/bin/backup-server.sh -- install_system_file bin/backup-server.sh /usr/local/bin/backup-server.sh 755
   step "restic-backup.service" systemctl is-enabled restic-backup.timer -- install_backup_unit

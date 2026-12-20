@@ -8,18 +8,27 @@ macOS:
 curl -fsSL https://raw.githubusercontent.com/ismailshak/dotfiles/main/.bootstrap/install.sh | sh
 ```
 
-Debian:
+Debian, with a profile flag from [`debian/profiles`](./debian/profiles) (`--wsl` or `--atlas`):
 
 ```sh
-wget -qO- https://raw.githubusercontent.com/ismailshak/dotfiles/main/.bootstrap/install.sh | sh
+wget -qO- https://raw.githubusercontent.com/ismailshak/dotfiles/main/.bootstrap/install.sh | sh -s -- --wsl
 ```
 
-[`install.sh`](./install.sh) clones this repo to `/tmp/dotfiles` and runs `macos/bootstrap.sh` or `debian/bootstrap.sh`, depending on the OS. `bootstrap.sh` runs the platform's modules in order. Output goes to `/tmp/bootstrap-log.log`.
+A fresh WSL Debian has no `wget`: run `sudo apt-get update && sudo apt-get install -y wget` first. `--wsl` stops once after writing `/etc/wsl.conf`: run `wsl --shutdown` in PowerShell, open Debian again and rerun the same command.
 
-To run a single module, add `-s -- --only <module>` after `sh` in the install command:
+Windows, in PowerShell, before bootstrapping the Debian distro in WSL:
+
+```powershell
+irm https://raw.githubusercontent.com/ismailshak/dotfiles/main/.bootstrap/windows/bootstrap.ps1 | iex
+```
+
+[`install.sh`](./install.sh) clones this repo to `/tmp/dotfiles` and runs `macos/bootstrap.sh` or `debian/bootstrap.sh`, depending on the OS. `bootstrap.sh` runs the platform's modules in order. On Debian the profile sets which modules run. Output goes to `/tmp/bootstrap-log.log`.
+
+To run a single module, add `--only <module>` after `sh -s --` in the install command. macOS needs the `-s --` added:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/ismailshak/dotfiles/main/.bootstrap/install.sh | sh -s -- --only <module>
+wget -qO- https://raw.githubusercontent.com/ismailshak/dotfiles/main/.bootstrap/install.sh | sh -s -- --wsl --only <module>
 ```
 
-If the repo is already cloned, `bash <repo>/.bootstrap/<platform>/bootstrap.sh --only <module>` does the same without pulling.
+If the repo is already cloned, `bash <repo>/.bootstrap/<platform>/bootstrap.sh --<profile> --only <module>` does the same without pulling.

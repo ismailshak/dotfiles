@@ -2,7 +2,7 @@
 #
 # .bootstrap/debian/modules/apps.sh - installs the apps systemd service and runs the compose stack.
 #
-# (depends on Docker [packages.sh] and the age key [secrets.sh])
+# (depends on Docker [devtools.sh] and the age key [secrets.sh])
 
 APPS_SERVICE_FILE="/etc/systemd/system/apps.service"
 COMPOSE_REPO="ismailshak/atlas"
@@ -46,6 +46,8 @@ run_apps() {
     return 0
   }
 
+  step "service user: $APPS_USER" id "$APPS_USER" -- create_apps_user
+  step "$APPS_USER → docker group" in_group "$APPS_USER" docker -- sudo usermod -aG docker "$APPS_USER"
   step "apps SSH key" sudo test -f "${APPS_DIR}/.ssh/id_ed25519" -- setup_apps_ssh
   step "compose repo" test -d "${APPS_DIR}/atlas" -- clone_compose_repo
   step "docker.service" systemctl is-active docker.service -- sudo systemctl enable --now docker.service

@@ -52,6 +52,7 @@ install_wezterm_terminfo() {
 
 run_packages() {
   phase "Packages & Tools"
+  local GIT_NAME="" GIT_EMAIL=""
   step "homebrew" test -x "$BREW" -- install_homebrew
   step "homebrew shellenv" grep -qsxF "$BREW_SHELLENV" "$USER_HOME/.zprofile" -- add_brew_shellenv
   eval "$("$BREW" shellenv)"
@@ -65,7 +66,10 @@ run_packages() {
   note "check $LOG_FILE for the gh auth one-time code"
   step "gh auth" gh auth status -- gh auth login --skip-ssh-key --git-protocol ssh --web --scopes "admin:public_key"
   step "gh ssh" test -f "$GH_SSH_KEY_PATH" -- setup_gh_ssh
+  ask_git_identity
+  step "git identity" git_identity_set -- set_git_identity "$GIT_NAME" "$GIT_EMAIL"
   step "dotfiles" test -d "$CODE_DIR/dotfiles" -- clone_dotfiles
   step "dotfiles sync" false -- make -C "$CODE_DIR/dotfiles" sync_dots
+  step "mise trust" false -- mise trust "$HOME/.config/mise/config.toml"
   step "wezterm terminfo" infocmp -x wezterm -- install_wezterm_terminfo
 }

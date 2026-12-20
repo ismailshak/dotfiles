@@ -84,13 +84,10 @@ step() {
 
 # -- User input --
 
-# confirm <question> [Y|N]: returns 0 on yes; without a tty the default answer is taken
+# confirm <question> [Y|N]: returns 0 on yes; an empty answer takes the default.
+# Reads /dev/tty like ask does, because under `curl | sh` stdin is the pipe.
 confirm() {
   local q=$1 default=${2:-N} reply
-  [[ -t 0 ]] || {
-    [[ $default == [Yy] ]]
-    return
-  }
   tty "$q [$([[ $default == [Yy] ]] && echo Y/n || echo y/N)] "
   read -r reply </dev/tty
   reply=${reply:-$default}
@@ -135,6 +132,27 @@ ask_multiline() {
     __val+="$line"$'\n'
   done
   printf -v "$__var" '%s' "${__val%$'\n'}"
+}
+
+# -- Git identity --
+
+# The identity goes in ~/.gitconfig_local, which .gitconfig includes, so the dotfiles carry none.
+git_identity_set() {
+  [[ -n $(git config --file "$USER_HOME/.gitconfig_local" user.name 2>/dev/null) &&
+    -n $(git config --file "$USER_HOME/.gitconfig_local" user.email 2>/dev/null) ]]
+}
+
+# ask_git_identity: prompts for GIT_NAME and GIT_EMAIL unless the identity is already set. An empty answer asks again.
+ask_git_identity() {
+  git_identity_set && return 0
+  GIT_NAME="" GIT_EMAIL=""
+  while [[ -z $GIT_NAME ]]; do ask "Git name:" GIT_NAME; done
+  while [[ -z $GIT_EMAIL ]]; do ask "Git email:" GIT_EMAIL; done
+}
+
+set_git_identity() {
+  git config --file "$USER_HOME/.gitconfig_local" user.name "$1" &&
+    git config --file "$USER_HOME/.gitconfig_local" user.email "$2"
 }
 
 # -- Cleanup --
