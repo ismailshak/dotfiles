@@ -14,7 +14,7 @@ Debian, with a profile flag from [`debian/profiles`](./debian/profiles) (`--wsl`
 wget -qO- https://raw.githubusercontent.com/ismailshak/dotfiles/main/.bootstrap/install.sh | sh -s -- --wsl
 ```
 
-A fresh WSL Debian has no `wget`: run `sudo apt-get update && sudo apt-get install -y wget` first. `--wsl` stops once after writing `/etc/wsl.conf`: run `wsl --shutdown` in PowerShell, open Debian again and rerun the same command.
+For `--wsl`, run the Windows script below first: it installs Debian, sets up WSL and prints the commands to bootstrap the distro. A fresh WSL Debian has no `wget`, so those start by installing it. Without the Windows script, `--wsl` stops once after writing `/etc/wsl.conf`: run `wsl --shutdown` in PowerShell, open Debian again and rerun the same command.
 
 Windows, in PowerShell, before bootstrapping the Debian distro in WSL:
 

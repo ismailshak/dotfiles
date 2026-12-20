@@ -15,9 +15,6 @@ return {
 	-- System bell
 	audible_bell = "Disabled",
 
-	-- Launch process
-	default_domain = helpers.get_domain(),
-
 	-- Font & Theme
 	color_scheme = theme,
 	font = helpers.get_font(),

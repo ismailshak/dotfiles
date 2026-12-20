@@ -1,4 +1,9 @@
 #!/bin/sh
-# explorer.exe opens the URL in the Windows default browser, and exits 1 even when it works
-/mnt/c/Windows/explorer.exe "$1"
-exit 0
+# rundll32 hands the link to Windows untouched. explorer.exe splits it at commas and opens Documents instead.
+# Windows can't open a Linux path, so files go through wslpath first.
+case $1 in
+file://*) target=$(wslpath -w "${1#file://}") ;;
+*://*) target=$1 ;;
+*) target=$(wslpath -w "$1") ;;
+esac
+exec /mnt/c/Windows/System32/rundll32.exe url.dll,FileProtocolHandler "$target"

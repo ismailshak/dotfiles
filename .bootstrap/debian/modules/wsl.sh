@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# .bootstrap/debian/modules/wsl.sh - the WSL-only setup: /etc/wsl.conf, systemd as PID 1, and the Windows programs the distro uses.
+# .bootstrap/debian/modules/wsl.sh - the WSL-only setup: /etc/wsl.conf, systemd as PID 1 and the Windows programs the distro uses.
 #
 # Runs before base, so it installs curl and unzip itself. It needs git for wsl.conf and does not install it: install.sh provides it.
 

@@ -40,8 +40,8 @@ command -v zoxide &>/dev/null && eval "$(zoxide init zsh)"
 # Add local node_modules to PATH
 export PATH="node_modules/.bin:$PATH"
 
-# Set TERM so terminfo is correctly loaded
-export TERM="wezterm"
+# Set TERM so terminfo is correctly loaded (WSL doesn't run wezterm)
+[ -z "$WSL_DISTRO_NAME" ] && export TERM="wezterm"
 
 source ~/.zsh/aliases.zsh
 source ~/.zsh/completion.zsh

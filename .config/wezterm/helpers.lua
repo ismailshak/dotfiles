@@ -5,14 +5,6 @@ local utils = require("utils")
 
 local M = {}
 
-function M.get_domain()
-	if utils.is_windows() then
-		return "WSL:Debian"
-	end
-
-	return "local"
-end
-
 function M.get_current_working_dir(tab)
 	if tab.active_pane.current_working_dir == nil then
 		return ""
@@ -48,10 +40,6 @@ function M.get_font_rules()
 end
 
 function M.get_window_decorations()
-	if utils.is_windows() then
-		return "TITLE | RESIZE"
-	end
-
 	return "RESIZE"
 end
 

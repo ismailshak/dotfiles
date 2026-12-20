@@ -15,7 +15,7 @@ A profile is `profiles/<name>.sh`. It sets `MODULES`, and any variables the modu
 The modules, each in `modules/<name>.sh`:
 
 - `preflight` - checks the machine fits the profile. Runs first in every profile, and stops `--wsl` outside WSL and `--atlas` inside it.
-- `wsl` - WSL-only system config and the links to Windows programs. It stops when a change needs the distro to restart: run `wsl --shutdown` in PowerShell, open Debian and rerun. The restart also applies `.wslconfig`.
+- `wsl` - WSL-only config, in the distro and on the Windows side. It stops when a change needs the distro to restart: run `wsl --shutdown` in PowerShell, open Debian and rerun. The restart also applies `.wslconfig`.
 - `base` - system packages from the manifests in `packages/`, and unattended upgrades
 - `devtools` - dev tools, GitHub access and the dotfiles clone
 - `users` - the user's groups and shell
