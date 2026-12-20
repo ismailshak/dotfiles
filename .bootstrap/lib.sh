@@ -246,6 +246,29 @@ setup_gitea_ssh() {
   tea ssh-keys add --title "$(hostname -s)" "$GITEA_SSH_KEY_PATH.pub"
 }
 
+GITEA_SSH_PROXY="cloudflared access ssh --hostname %h"
+
+# gitea_ssh_reachable [ssh options...]: git can log in to Gitea over SSH
+gitea_ssh_reachable() {
+  local host port
+  read -r host port < <(gitea_ssh_target)
+  ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new "$@" -T "git@$host" &>/dev/null
+}
+
+# A Gitea SSH host behind an access proxy never answers a direct connection.
+# The proxy goes in only when a direct connection fails, so a host that isn't behind one is left alone.
+add_gitea_ssh_proxy() {
+  local host port ssh_config="$USER_HOME/.ssh/config"
+  read -r host port < <(gitea_ssh_target)
+  if ! gitea_ssh_reachable -o ProxyCommand="$GITEA_SSH_PROXY"; then
+    echo "Gitea SSH doesn't answer directly or through the proxy" >&2
+    return 1
+  fi
+  awk -v host="Host $host" -v proxy="  ProxyCommand $GITEA_SSH_PROXY" '{ print } $0 == host { print proxy }' \
+    "$ssh_config" >"$ssh_config.tmp" && mv "$ssh_config.tmp" "$ssh_config"
+  chmod 600 "$ssh_config"
+}
+
 # tea login add sets ssh_host to the web host. tea finds the login for an SSH remote by its ssh_host.
 tea_ssh_host_set() {
   local host port
@@ -270,6 +293,7 @@ gitea_steps() {
   fi
   step "gitea login" test -n "$(tea_login name)" -- tea login add --oauth --url "$GITEA_URL"
   step "gitea ssh" gitea_ssh_key_added -- setup_gitea_ssh
+  step "gitea ssh proxy" gitea_ssh_reachable -- add_gitea_ssh_proxy
   step "tea ssh host" tea_ssh_host_set -- set_tea_ssh_host
   # tea asks before falling back to a login that isn't the default, in every repo it can't match to one
   step "tea default login" [ "$(tea_login default)" = true ] -- tea login default "$(tea_login name)"
