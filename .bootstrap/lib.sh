@@ -166,16 +166,113 @@ install_claude() {
   curl -fsSL https://claude.ai/install.sh | bash
 }
 
+# ~/.zshenv holds machine-local entries such as tokens
+CLAUDE_DENY_ZSHENV="Read(~/.zshenv)"
+
+# edit_claude_settings <jq args...>: rewrites settings.json through jq, so keys the filter doesn't name stay
+edit_claude_settings() {
+  mkdir -p "$(dirname "$CLAUDE_SETTINGS")"
+  [[ -s $CLAUDE_SETTINGS ]] || echo '{}' >"$CLAUDE_SETTINGS"
+  jq "$@" "$CLAUDE_SETTINGS" >"$CLAUDE_SETTINGS.tmp" &&
+    mv "$CLAUDE_SETTINGS.tmp" "$CLAUDE_SETTINGS"
+}
+
 claude_statusline_set() {
   [[ $(jq -r '.statusLine.command // empty' "$CLAUDE_SETTINGS" 2>/dev/null) == "$CLAUDE_STATUSLINE_COMMAND" ]]
 }
 
-# jq sets only statusLine, so the rest of settings.json stays
 set_claude_statusline() {
-  mkdir -p "$(dirname "$CLAUDE_SETTINGS")"
-  [[ -s $CLAUDE_SETTINGS ]] || echo '{}' >"$CLAUDE_SETTINGS"
-  jq --arg cmd "$CLAUDE_STATUSLINE_COMMAND" '.statusLine = {type: "command", command: $cmd}' "$CLAUDE_SETTINGS" >"$CLAUDE_SETTINGS.tmp" &&
-    mv "$CLAUDE_SETTINGS.tmp" "$CLAUDE_SETTINGS"
+  edit_claude_settings --arg cmd "$CLAUDE_STATUSLINE_COMMAND" '.statusLine = {type: "command", command: $cmd}'
+}
+
+claude_zshenv_denied() {
+  jq -e --arg rule "$CLAUDE_DENY_ZSHENV" '.permissions.deny // [] | index($rule)' "$CLAUDE_SETTINGS" &>/dev/null
+}
+
+deny_claude_zshenv() {
+  edit_claude_settings --arg rule "$CLAUDE_DENY_ZSHENV" '.permissions.deny = ((.permissions.deny // []) + [$rule] | unique)'
+}
+
+# -- Gitea --
+
+# Interactive shells set this too. Without it, macOS tools that follow XDG keep their config in ~/Library/Application Support.
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$USER_HOME/.config}"
+TEA_CONFIG="$XDG_CONFIG_HOME/tea/config.yml"
+GITEA_SSH_KEY_PATH="$USER_HOME/.ssh/id_ed25519_gitea"
+
+# tea_login <field>: a field of the first tea login, empty when there is none
+tea_login() { tea login list -o json 2>/dev/null | jq -r ".[0].$1 // empty"; }
+
+# Prints "<host> <port>" from the first repo's SSH clone URL, because Gitea's API doesn't return its SSH host.
+# Without a repo, it prints the web host and no port.
+gitea_ssh_target() {
+  local url host port=""
+  url=$(tea api '/user/repos?limit=1' 2>/dev/null | jq -r '.[0].ssh_url // empty' 2>/dev/null)
+  if [[ $url == ssh://* ]]; then
+    url=${url#ssh://}
+    url=${url#*@}
+    url=${url%%/*}
+    host=${url%%:*}
+    [[ $url == *:* ]] && port=${url#*:}
+  elif [[ -n $url ]]; then
+    url=${url#*@}
+    host=${url%%:*}
+  else
+    url=$(tea_login url)
+    url=${url#*://}
+    host=${url%%/*}
+  fi
+  printf '%s %s\n' "$host" "$port"
+}
+
+gitea_ssh_key_added() {
+  [[ -f $GITEA_SSH_KEY_PATH.pub ]] &&
+    tea ssh-keys ls -o json | grep -qF "$(ssh-keygen -lf "$GITEA_SSH_KEY_PATH.pub" | cut -d' ' -f2)"
+}
+
+setup_gitea_ssh() {
+  local host port ssh_config="$USER_HOME/.ssh/config"
+  read -r host port < <(gitea_ssh_target)
+  mkdir -p "$USER_HOME/.ssh"
+  chmod 700 "$USER_HOME/.ssh"
+  [[ -f $GITEA_SSH_KEY_PATH ]] || ssh-keygen -t ed25519 -f "$GITEA_SSH_KEY_PATH" -N "" -C "gitea@$(hostname -s)"
+  if ! grep -qx "Host $host" "$ssh_config" 2>/dev/null; then
+    {
+      printf '\nHost %s\n  User git\n  IdentityFile %s\n  AddKeysToAgent yes\n' "$host" "$GITEA_SSH_KEY_PATH"
+      [[ -n $port ]] && printf '  Port %s\n' "$port"
+    } >>"$ssh_config"
+    chmod 600 "$ssh_config"
+  fi
+  tea ssh-keys add --title "$(hostname -s)" "$GITEA_SSH_KEY_PATH.pub"
+}
+
+# tea login add sets ssh_host to the web host. tea finds the login for an SSH remote by its ssh_host.
+tea_ssh_host_set() {
+  local host port
+  read -r host port < <(gitea_ssh_target)
+  [[ $(tea_login ssh_host) == "$host" ]]
+}
+
+set_tea_ssh_host() {
+  local host port
+  read -r host port < <(gitea_ssh_target)
+  NAME=$(tea_login name) HOST=$host KEY=$GITEA_SSH_KEY_PATH \
+    yq -i '(.logins[] | select(.name == strenv(NAME))) |= (.ssh_host = strenv(HOST) | .ssh_key = strenv(KEY))' "$TEA_CONFIG"
+}
+
+# gitea_steps: logs tea in to Gitea and uploads an SSH key. It asks for the domain so the repo doesn't hold it. A blank answer skips Gitea.
+gitea_steps() {
+  local GITEA_URL=""
+  if [[ -z $(tea_login name) ]]; then
+    ask "Gitea domain (blank to skip):" GITEA_URL
+    [[ -n $GITEA_URL ]] || return 0
+    note "if no browser opens, the Gitea login URL is in $LOG_FILE"
+  fi
+  step "gitea login" test -n "$(tea_login name)" -- tea login add --oauth --url "$GITEA_URL"
+  step "gitea ssh" gitea_ssh_key_added -- setup_gitea_ssh
+  step "tea ssh host" tea_ssh_host_set -- set_tea_ssh_host
+  # tea asks before falling back to a login that isn't the default, in every repo it can't match to one
+  step "tea default login" [ "$(tea_login default)" = true ] -- tea login default "$(tea_login name)"
 }
 
 # -- Cleanup --

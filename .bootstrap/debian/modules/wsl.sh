@@ -7,6 +7,8 @@
 WSL_CONF="/etc/wsl.conf"
 WIN32YANK_ASSET="win32yank-x64.zip"
 VSCODE_LINK="/usr/local/bin/code"
+WSL_BROWSER="$REPO_DIR/.zsh/bin/wsl-browser"
+XDG_OPEN="/usr/local/bin/xdg-open"
 
 # git config reads and writes wsl.conf key by key, so the image's own [boot] section and a [user] section stay
 wsl_conf_value() { git config --file "$WSL_CONF" --type=bool --get "$1" 2>/dev/null; }
@@ -66,4 +68,6 @@ run_wsl() {
   step "win32yank.exe" command -v win32yank.exe -- install_from_github equalsraf/win32yank "$WIN32YANK_ASSET" win32yank.exe
   # appendWindowsPath=false keeps Windows programs off the PATH, so code is linked in by hand
   step "code → VS Code on Windows" vscode_linked -- link_vscode
+  # The distro doesn't ship xdg-open. Tools call it to open links in a browser.
+  step "xdg-open → Windows browser" cmp -s "$WSL_BROWSER" "$XDG_OPEN" -- install_system_file "$WSL_BROWSER" "$XDG_OPEN" 0755
 }

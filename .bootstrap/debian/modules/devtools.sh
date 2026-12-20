@@ -106,10 +106,12 @@ run_devtools() {
   step "gh ssh" test -f "$GH_SSH_KEY_PATH" -- setup_gh_ssh
   ask_git_identity
   step "git identity" git_identity_set -- set_git_identity "$GIT_NAME" "$GIT_EMAIL"
+  gitea_steps
   step "dotfiles" test -d "$CODE_DIR/dotfiles" -- clone_dotfiles
   if [[ $INSTALL_CLAUDE == 1 ]]; then
     step "claude code" test -x "$USER_HOME/.local/bin/claude" -- install_claude
     step "claude statusline" claude_statusline_set -- set_claude_statusline
+    step "claude deny ~/.zshenv" claude_zshenv_denied -- deny_claude_zshenv
   fi
   step "dotfiles sync" false -- make -C "$CODE_DIR/dotfiles" sync_dots
   if [[ $MISE_SYSTEM_WIDE == 1 ]]; then

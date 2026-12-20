@@ -1,12 +1,15 @@
 # Sourced from ~/.zshenv, so it runs for EVERY zsh (including non-interactive
-# `zsh -c` from skhd/launchd). Keep it to cheap env/PATH setup only: no output,
+# `zsh -c`). Keep it to cheap env/PATH setup only: no output,
 # no `eval "$(tool init)"`, nothing terminal-specific (e.g. TERM).
 
-# mise shims, so tools like jq resolve in yabai/skhd scripts
+# mise shims, so scripts run outside an interactive shell find mise tools
 export PATH="$HOME/.local/share/mise/shims:$PATH"
 
-# User-installed binaries like claude. On Debian mise is not in here, so mise activate does not add it.
+# User-installed binaries. On Debian mise lives in /usr/local/bin, so mise activate doesn't add this directory.
 export PATH="$HOME/.local/bin:$PATH"
+
+# Without it, macOS tools that follow XDG keep their config in ~/Library/Application Support.
+export XDG_CONFIG_HOME="$HOME/.config"
 
 # Set default editor
 export EDITOR="nvim"
@@ -20,5 +23,5 @@ export MANPAGER="nvim +Man!"
 # Add Cargo bin to PATH
 [ -d "$HOME/.cargo/bin" ] && . "$HOME/.cargo/env"
 
-# Open links in the Windows browser from WSL (gh --web, fzf ctrl-o)
+# Open links in the Windows browser from WSL
 [ -n "$WSL_DISTRO_NAME" ] && export BROWSER="$HOME/.zsh/bin/wsl-browser"
