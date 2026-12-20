@@ -155,6 +155,29 @@ set_git_identity() {
     git config --file "$USER_HOME/.gitconfig_local" user.email "$2"
 }
 
+# -- Claude Code --
+
+CLAUDE_SETTINGS="$USER_HOME/.claude/settings.json"
+# sync_dots links ~/.claude/statusline.sh to the copy in the dotfiles clone
+CLAUDE_STATUSLINE_COMMAND="bash ~/.claude/statusline.sh"
+
+# The native installer puts claude in ~/.local/bin and updates it in the background
+install_claude() {
+  curl -fsSL https://claude.ai/install.sh | bash
+}
+
+claude_statusline_set() {
+  [[ $(jq -r '.statusLine.command // empty' "$CLAUDE_SETTINGS" 2>/dev/null) == "$CLAUDE_STATUSLINE_COMMAND" ]]
+}
+
+# jq sets only statusLine, so the rest of settings.json stays
+set_claude_statusline() {
+  mkdir -p "$(dirname "$CLAUDE_SETTINGS")"
+  [[ -s $CLAUDE_SETTINGS ]] || echo '{}' >"$CLAUDE_SETTINGS"
+  jq --arg cmd "$CLAUDE_STATUSLINE_COMMAND" '.statusLine = {type: "command", command: $cmd}' "$CLAUDE_SETTINGS" >"$CLAUDE_SETTINGS.tmp" &&
+    mv "$CLAUDE_SETTINGS.tmp" "$CLAUDE_SETTINGS"
+}
+
 # -- Cleanup --
 
 declare -a _CLEANUP_DIRS=()

@@ -39,11 +39,6 @@ EOT
   gh ssh-key add "$GH_SSH_KEY_PATH.pub" --title "$(hostname -s)"
 }
 
-# The native installer puts claude in ~/.local/bin and updates it in the background
-install_claude() {
-  curl -fsSL https://claude.ai/install.sh | bash
-}
-
 clone_dotfiles() {
   env GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=no" gh repo clone "$DOTFILES_REPO" "$CODE_DIR/dotfiles"
 }
@@ -75,6 +70,7 @@ run_packages() {
   step "git identity" git_identity_set -- set_git_identity "$GIT_NAME" "$GIT_EMAIL"
   step "dotfiles" test -d "$CODE_DIR/dotfiles" -- clone_dotfiles
   step "claude code" test -x "$USER_HOME/.local/bin/claude" -- install_claude
+  step "claude statusline" claude_statusline_set -- set_claude_statusline
   step "dotfiles sync" false -- make -C "$CODE_DIR/dotfiles" sync_dots
   step "mise trust" false -- mise trust "$HOME/.config/mise/config.toml"
   step "wezterm terminfo" infocmp -x wezterm -- install_wezterm_terminfo
