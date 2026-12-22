@@ -11,6 +11,7 @@ A profile is `profiles/<name>.sh`. It sets `MODULES`, and any variables the modu
 
 - `MISE_SYSTEM_WIDE` - `1` installs the mise tools for all users (see [mise](#mise)). Unset, they go in the user's home like on macOS.
 - `INSTALL_CLAUDE` - `1` installs Claude Code in the user's home.
+- `SETUP_GITEA` - `1` logs `tea` in to Gitea and uploads an SSH key.
 
 The modules, each in `modules/<name>.sh`:
 

@@ -15,6 +15,8 @@ mdns_lan_only() {
     sudo systemctl restart avahi-daemon
 }
 
+has_ssh_key() { ssh-keygen -lf "$USER_HOME/.ssh/authorized_keys" &>/dev/null; }
+
 authorize_key() {
   mkdir -p "$USER_HOME/.ssh"
   chmod 700 "$USER_HOME/.ssh"
@@ -25,7 +27,7 @@ authorize_key() {
 
 harden_sshd() {
   install_system_file config/ssh/99-hardening.conf "$SSHD_HARDENING"
-  sudo sshd -t # validate before restart
+  sudo sshd -t
   sudo systemctl reload ssh
 }
 
@@ -38,11 +40,15 @@ tailscale_up() {
 
 run_access() {
   phase "SSH & Tailscale"
-  local PUBKEY TS_AUTHKEY
-  note "run: ssh-keygen -t ed25519 -f ~/.ssh/id_atlas -C \"atlas@$(hostname)\""
+  local PUBKEY="" TS_AUTHKEY
 
-  ask "Your SSH public key (cat ~/.ssh/id_atlas.pub on your machine):" PUBKEY
-  step "authorized_keys" grep -qsF "$PUBKEY" "$USER_HOME/.ssh/authorized_keys" -- authorize_key
+  if ! has_ssh_key; then
+    note "run: ssh-keygen -t ed25519 -f ~/.ssh/id_atlas -C \"atlas@$(hostname)\""
+    until ssh-keygen -lf - <<<"$PUBKEY" &>/dev/null; do
+      ask "Your SSH public key (cat ~/.ssh/id_atlas.pub on your machine):" PUBKEY
+    done
+  fi
+  step "authorized_keys" has_ssh_key -- authorize_key
   step "sshd hardening" cmp -s config/ssh/99-hardening.conf "$SSHD_HARDENING" -- harden_sshd
   step "mdns packages" dpkg -s avahi-daemon libnss-mdns -- sudo apt-get install -y avahi-daemon libnss-mdns
   step "mdns" systemctl is-active --quiet avahi-daemon -- sudo systemctl enable --now avahi-daemon

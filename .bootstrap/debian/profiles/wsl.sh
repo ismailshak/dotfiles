@@ -8,3 +8,4 @@
 MODULES=(wsl base devtools users repos)
 
 INSTALL_CLAUDE=1
+SETUP_GITEA=1

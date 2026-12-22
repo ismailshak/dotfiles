@@ -2,6 +2,9 @@
 #
 # .bootstrap/debian/modules/secrets.sh - install age keys for sops
 
+# has_age_key <home>: uses sudo because the login user may not be able to read the apps user's home
+has_age_key() { sudo grep -qs '^AGE-SECRET-KEY-' "$1/.config/sops/age/keys.txt"; }
+
 install_age_key() {
   local target_user="$1"
   local target_home
@@ -16,15 +19,19 @@ install_age_key() {
 
 run_secrets() {
   phase "Secrets"
-  local AGE_KEY
+  local AGE_KEY=""
 
-  ask_multiline "Paste the age private key (from 1Password)" AGE_KEY
+  if ! has_age_key "$APPS_DIR" || ! has_age_key "$USER_HOME"; then
+    until [[ $AGE_KEY == *AGE-SECRET-KEY-* ]]; do
+      ask_multiline "Paste the age private key (from 1Password)" AGE_KEY
+    done
+  fi
 
   # The apps module creates this user too. The key has to be in its home before the stack starts.
   step "service user: $APPS_USER" id "$APPS_USER" -- create_apps_user
-  step "age key for $APPS_USER" test -f "${APPS_DIR}/.config/sops/age/keys.txt" -- install_age_key "$APPS_USER"
-  step "age key for $USERNAME" test -f "${USER_HOME}/.config/sops/age/keys.txt" -- install_age_key "$USERNAME"
-  # Linking these because they run from systemd units that don't read mise's install dir on the shell's PATH
+  step "age key for $APPS_USER" has_age_key "$APPS_DIR" -- install_age_key "$APPS_USER"
+  step "age key for $USERNAME" has_age_key "$USER_HOME" -- install_age_key "$USERNAME"
+  # apps.service runs sops, and systemd's PATH doesn't include mise's install dir
   step "sops → /usr/local/bin" mise_binary_linked sops -- link_mise_binary sops
   step "install apps-up.sh" cmp -s bin/apps-up.sh /usr/local/bin/apps-up.sh -- install_system_file bin/apps-up.sh /usr/local/bin/apps-up.sh 0755
 }

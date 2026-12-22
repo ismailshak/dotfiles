@@ -65,4 +65,7 @@ fi
 # INSTALL_CLAUDE=1 in a profile installs Claude Code for the user
 INSTALL_CLAUDE="${INSTALL_CLAUDE:-0}"
 
+# SETUP_GITEA=1 in a profile logs tea in to Gitea and uploads an SSH key
+SETUP_GITEA="${SETUP_GITEA:-0}"
+
 run_modules "${ARGS[@]}"

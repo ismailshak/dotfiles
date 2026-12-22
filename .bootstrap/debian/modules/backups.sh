@@ -6,6 +6,14 @@
 
 RESTIC_ENV_FILE="/etc/restic/env"
 
+# True when every variable in the env file has a value
+restic_env_set() {
+  local name
+  for name in RESTIC_REPOSITORY RESTIC_PASSWORD AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY HC_URL; do
+    sudo grep -qsE "^$name=\"?[^\"]" "$RESTIC_ENV_FILE" || return 1
+  done
+}
+
 configure_restic_env() {
   sudo mkdir -p /etc/restic
   sudo chmod 700 /etc/restic
@@ -16,7 +24,6 @@ configure_restic_env() {
   BACKBLAZE_APP_KEY="$4"
   HC_URL="$5"
 
-  # Owned by root
   sudo tee "$RESTIC_ENV_FILE" >/dev/null <<EOF
 RESTIC_REPOSITORY="$RESTIC_REPOSITORY"
 RESTIC_PASSWORD="$RESTIC_PASSWORD"
@@ -44,17 +51,19 @@ backup_unit_current() {
 run_backups() {
   phase "Snapshots & Backups"
 
-  local RESTIC_REPOSITORY RESTIC_PASSWORD BACKBLAZE_KEY_ID BACKBLAZE_APP_KEY HC_URL
+  local RESTIC_REPOSITORY="" RESTIC_PASSWORD="" BACKBLAZE_KEY_ID="" BACKBLAZE_APP_KEY="" HC_URL=""
 
-  ask "Restic repository:" RESTIC_REPOSITORY
-  ask -s "Restic password:" RESTIC_PASSWORD
-  ask -s "Backblaze key ID:" BACKBLAZE_KEY_ID
-  ask -s "Backblaze app key:" BACKBLAZE_APP_KEY
-  ask -s "Healthcheck URL:" HC_URL
+  if ! restic_env_set; then
+    while [[ -z $RESTIC_REPOSITORY ]]; do ask "Restic repository:" RESTIC_REPOSITORY; done
+    while [[ -z $RESTIC_PASSWORD ]]; do ask -s "Restic password:" RESTIC_PASSWORD; done
+    while [[ -z $BACKBLAZE_KEY_ID ]]; do ask -s "Backblaze key ID:" BACKBLAZE_KEY_ID; done
+    while [[ -z $BACKBLAZE_APP_KEY ]]; do ask -s "Backblaze app key:" BACKBLAZE_APP_KEY; done
+    while [[ -z $HC_URL ]]; do ask -s "Healthcheck URL:" HC_URL; done
+  fi
 
-  # Linked because the restic unit runs from systemd, which doesn't read mise's install dir on the shell's PATH
+  # restic-backup.service runs restic, and systemd's PATH doesn't include mise's install dir
   step "restic → /usr/local/bin" mise_binary_linked restic -- link_mise_binary restic
-  step "restic env file" false -- configure_restic_env "$RESTIC_REPOSITORY" "$RESTIC_PASSWORD" "$BACKBLAZE_KEY_ID" "$BACKBLAZE_APP_KEY" "$HC_URL"
+  step "restic env file" restic_env_set -- configure_restic_env "$RESTIC_REPOSITORY" "$RESTIC_PASSWORD" "$BACKBLAZE_KEY_ID" "$BACKBLAZE_APP_KEY" "$HC_URL"
   step "install backup-server.sh" cmp -s bin/backup-server.sh /usr/local/bin/backup-server.sh -- install_system_file bin/backup-server.sh /usr/local/bin/backup-server.sh 755
   step "restic-backup.service" backup_unit_current -- install_backup_unit
   step "install restore-server.sh" cmp -s bin/restore-server.sh /usr/local/bin/restore-server.sh -- install_system_file bin/restore-server.sh /usr/local/bin/restore-server.sh 755

@@ -29,7 +29,7 @@ clone_compose_repo() {
   local tmp
   tmp=$(mktempd)
   GIT_SSH_COMMAND="ssh -i ${APPS_DIR}/.ssh/id_ed25519 -o StrictHostKeyChecking=no" gh repo clone "$COMPOSE_REPO" "$tmp/atlas"
-  sudo mv "$tmp/atlas" "${APPS_DIR}/atlas" # into apps' home, as root
+  sudo mv "$tmp/atlas" "${APPS_DIR}/atlas"
   sudo chown -R "${APPS_USER}:${APPS_USER}" "${APPS_DIR}/atlas"
 }
 
@@ -41,7 +41,7 @@ install_apps_unit() {
 
 run_apps() {
   phase "Hosted apps (the compose stack)"
-  confirm "Clone the compose repo and run the stack?" N || {
+  sudo test -d "${APPS_DIR}/atlas" || confirm "Clone the compose repo and run the stack?" N || {
     note "skipping the app stack"
     return 0
   }
@@ -49,7 +49,7 @@ run_apps() {
   step "service user: $APPS_USER" id "$APPS_USER" -- create_apps_user
   step "$APPS_USER → docker group" in_group "$APPS_USER" docker -- sudo usermod -aG docker "$APPS_USER"
   step "apps SSH key" sudo test -f "${APPS_DIR}/.ssh/id_ed25519" -- setup_apps_ssh
-  step "compose repo" test -d "${APPS_DIR}/atlas" -- clone_compose_repo
+  step "compose repo" sudo test -d "${APPS_DIR}/atlas" -- clone_compose_repo
   step "docker.service" systemctl is-active docker.service -- sudo systemctl enable --now docker.service
   step "apps.service" cmp -s config/systemd/apps.service "$APPS_SERVICE_FILE" -- install_apps_unit
   step "stack up" systemctl is-active apps.service -- sudo systemctl restart apps.service
