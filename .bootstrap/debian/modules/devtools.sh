@@ -27,26 +27,6 @@ install_docker_daemon_config() {
   sudo systemctl restart docker
 }
 
-GH_SSH_KEY_PATH="$USER_HOME/.ssh/id_ed25519_github"
-setup_gh_ssh() {
-  ssh-keygen -t ed25519 -f "$GH_SSH_KEY_PATH" -N "" -C "github@$(hostname)"
-
-  local ssh_config="$USER_HOME/.ssh/config"
-  mkdir -p "$USER_HOME/.ssh"
-  chmod 700 "$USER_HOME/.ssh"
-  if ! grep -q "Host github.com" "$ssh_config" 2>/dev/null; then
-    tee -a "$ssh_config" >/dev/null <<EOF
-
-Host github.com
-  IdentityFile $GH_SSH_KEY_PATH
-  AddKeysToAgent yes
-EOF
-    chmod 600 "$ssh_config"
-  fi
-
-  gh ssh-key add "$GH_SSH_KEY_PATH.pub" --title "$(hostname)"
-}
-
 install_mise() {
   local install_script
   install_script="/tmp/install.sh"
@@ -98,12 +78,12 @@ run_devtools() {
   phase "Dev tools"
   local GIT_NAME="" GIT_EMAIL=""
   step "mise" command -v mise -- install_mise
-  step "mise tools" [ -z "$(mise ls --missing)" ] -- install_mise_tools
+  step "mise tools" mise_tools_installed -- install_mise_tools
   step "docker" command -v docker -- install_docker
   step "docker daemon config" cmp -s config/docker/daemon.json "$DOCKER_DAEMON_JSON" -- install_docker_daemon_config
-  note "check $LOG_FILE for the gh auth one-time code"
+  gh auth status &>/dev/null || note "check $LOG_FILE for the gh auth one-time code"
   step "gh auth" gh auth status -- gh auth login --skip-ssh-key --git-protocol ssh --web --scopes "admin:public_key"
-  step "gh ssh" test -f "$GH_SSH_KEY_PATH" -- setup_gh_ssh
+  gh_ssh_steps
   ask_git_identity
   step "git identity" git_identity_set -- set_git_identity "$GIT_NAME" "$GIT_EMAIL"
   if [[ $SETUP_GITEA == 1 ]]; then gitea_steps; fi
@@ -114,6 +94,7 @@ run_devtools() {
     step "claude deny ~/.zshenv" claude_zshenv_denied -- deny_claude_zshenv
   fi
   step "dotfiles sync" false -- make -C "$CODE_DIR/dotfiles" sync_dots
+  warn_unlinked_dots
   if [[ $MISE_SYSTEM_WIDE == 1 ]]; then
     step "mise system config" [ "$(readlink "$MISE_SYSTEM_CONFIG")" = "$CODE_DIR/dotfiles/.config/mise/config.toml" ] -- link_mise_system_config
   else

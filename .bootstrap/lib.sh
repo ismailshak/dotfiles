@@ -5,16 +5,12 @@ set -euo pipefail
 LOG_FILE="${LOG_FILE:-/tmp/bootstrap-log.log}"
 SPINNER="⣷⣯⣟⡿⢿⣻⣽⣾"
 
-# -- Output --
-
 # stdout and stderr go to the log with a timestamp per line; fd 3 is the terminal
 exec 3>&1
 exec > >(while IFS= read -r line; do printf '[%s] %s\n' "$(date '+%H:%M:%S')" "$line"; done >>"$LOG_FILE") 2>&1
 
 tty() { printf '%s' "$*" >&3; }
 tty_ln() { printf '%s\n' "$*" >&3; }
-
-# -- Rendering --
 
 c_green=$'\033[32m'
 c_red=$'\033[31m'
@@ -34,7 +30,10 @@ spin() {
   echo "--- step: $label ($(date '+%H:%M:%S')) ---"
 
   shift
-  "$@" &
+  (
+    set -e
+    "$@"
+  ) &
   local pid=$! i=0 n=${#SPINNER}
   while kill -0 "$pid" 2>/dev/null; do
     i=$(((i + 1) % n))
@@ -73,7 +72,11 @@ step() {
   fi
 
   local rc=0
-  spin "$label" "${action[@]}" || rc=$?
+  # bash ignores set -e inside `spin ... || rc=$?`, so the action would carry on after a failed command
+  set +e
+  spin "$label" "${action[@]}"
+  rc=$?
+  set -e
   tty $'\r\033[0K'
   if ((rc == 0)); then
     ok "$label"
@@ -83,8 +86,6 @@ step() {
     return "$rc"
   fi
 }
-
-# -- User input --
 
 # confirm <question> [Y|N]: returns 0 on yes; an empty answer takes the default.
 # Reads /dev/tty like ask does, because under `curl | sh` stdin is the pipe.
@@ -136,9 +137,7 @@ ask_multiline() {
   printf -v "$__var" '%s' "${__val%$'\n'}"
 }
 
-# -- Git identity --
-
-# The identity goes in ~/.gitconfig_local, which .gitconfig includes, so the dotfiles carry none.
+# The name and email go in ~/.gitconfig_local because the dotfiles repo is public. .gitconfig includes that file.
 git_identity_set() {
   [[ -n $(git config --file "$USER_HOME/.gitconfig_local" user.name 2>/dev/null) &&
     -n $(git config --file "$USER_HOME/.gitconfig_local" user.email 2>/dev/null) ]]
@@ -157,7 +156,52 @@ set_git_identity() {
     git config --file "$USER_HOME/.gitconfig_local" user.email "$2"
 }
 
-# -- Claude Code --
+MACHINE_NAME=""
+
+# GitHub and Gitea show this name beside the machine's SSH key
+ask_machine_name() {
+  [[ -n $MACHINE_NAME ]] && return 0
+  ask "Name for this machine's SSH keys [$(hostname -s)]:" MACHINE_NAME
+  MACHINE_NAME=${MACHINE_NAME:-$(hostname -s)}
+}
+
+mise_tools_installed() {
+  local missing
+  missing=$(mise ls --missing) && [[ -z $missing ]]
+}
+
+GH_SSH_KEY_PATH="$USER_HOME/.ssh/id_ed25519_github"
+
+gh_ssh_key_added() {
+  [[ -f $GH_SSH_KEY_PATH.pub ]] &&
+    gh ssh-key list | grep -F "$(cut -d' ' -f2 "$GH_SSH_KEY_PATH.pub")" >/dev/null
+}
+
+setup_gh_ssh() {
+  local ssh_config="$USER_HOME/.ssh/config"
+  mkdir -p "$USER_HOME/.ssh"
+  chmod 700 "$USER_HOME/.ssh"
+  [[ -f $GH_SSH_KEY_PATH ]] || ssh-keygen -t ed25519 -f "$GH_SSH_KEY_PATH" -N "" -C "github@$MACHINE_NAME"
+  if ! grep -q "Host github.com" "$ssh_config" 2>/dev/null; then
+    printf '\nHost github.com\n  IdentityFile %s\n  AddKeysToAgent yes\n' "$GH_SSH_KEY_PATH" >>"$ssh_config"
+    chmod 600 "$ssh_config"
+  fi
+  gh ssh-key add "$GH_SSH_KEY_PATH.pub" --title "$MACHINE_NAME"
+}
+
+gh_ssh_steps() {
+  gh_ssh_key_added || ask_machine_name
+  step "gh ssh" gh_ssh_key_added -- setup_gh_ssh
+}
+
+# sync_dots skips a file or folder that already exists, so the copy in the home folder can be out of date
+warn_unlinked_dots() {
+  local dots="$CODE_DIR/dotfiles" file
+  while IFS= read -r file; do
+    [[ -f $dots/$file ]] || continue
+    cmp -s "$dots/$file" "$USER_HOME/$file" || warn "$USER_HOME/$file is missing or differs from the dotfiles repo"
+  done < <(git -C "$dots" ls-files .zsh .config .gitconfig .tmux.conf .hushlogin)
+}
 
 CLAUDE_SETTINGS="$USER_HOME/.claude/settings.json"
 # sync_dots links ~/.claude/statusline.sh to the copy in the dotfiles clone
@@ -194,8 +238,6 @@ claude_zshenv_denied() {
 deny_claude_zshenv() {
   edit_claude_settings --arg rule "$CLAUDE_DENY_ZSHENV" '.permissions.deny = ((.permissions.deny // []) + [$rule] | unique)'
 }
-
-# -- Gitea --
 
 # Interactive shells set this too. Without it, macOS tools that follow XDG keep their config in ~/Library/Application Support.
 export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$USER_HOME/.config}"
@@ -237,15 +279,15 @@ setup_gitea_ssh() {
   read -r host port < <(gitea_ssh_target)
   mkdir -p "$USER_HOME/.ssh"
   chmod 700 "$USER_HOME/.ssh"
-  [[ -f $GITEA_SSH_KEY_PATH ]] || ssh-keygen -t ed25519 -f "$GITEA_SSH_KEY_PATH" -N "" -C "gitea@$(hostname -s)"
+  [[ -f $GITEA_SSH_KEY_PATH ]] || ssh-keygen -t ed25519 -f "$GITEA_SSH_KEY_PATH" -N "" -C "gitea@$MACHINE_NAME"
   if ! grep -qx "Host $host" "$ssh_config" 2>/dev/null; then
     {
       printf '\nHost %s\n  User git\n  IdentityFile %s\n  AddKeysToAgent yes\n' "$host" "$GITEA_SSH_KEY_PATH"
-      [[ -n $port ]] && printf '  Port %s\n' "$port"
+      if [[ -n $port ]]; then printf '  Port %s\n' "$port"; fi
     } >>"$ssh_config"
     chmod 600 "$ssh_config"
   fi
-  tea ssh-keys add --title "$(hostname -s)" "$GITEA_SSH_KEY_PATH.pub"
+  tea ssh-keys add --title "$MACHINE_NAME" "$GITEA_SSH_KEY_PATH.pub"
 }
 
 GITEA_SSH_PROXY="cloudflared access ssh --hostname %h"
@@ -257,8 +299,7 @@ gitea_ssh_reachable() {
   ssh -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new "$@" -T "git@$host" &>/dev/null
 }
 
-# A Gitea SSH host behind an access proxy never answers a direct connection.
-# The proxy goes in only when a direct connection fails, so a host that isn't behind one is left alone.
+# Adds cloudflared to the SSH config for a Gitea host that only accepts SSH through Cloudflare Access
 add_gitea_ssh_proxy() {
   local host port ssh_config="$USER_HOME/.ssh/config"
   read -r host port < <(gitea_ssh_target)
@@ -294,14 +335,13 @@ gitea_steps() {
     note "if no browser opens, the Gitea login URL is in $LOG_FILE"
   fi
   step "gitea login" test -n "$(tea_login name)" -- tea login add --oauth --url "$GITEA_URL"
+  gitea_ssh_key_added || ask_machine_name
   step "gitea ssh" gitea_ssh_key_added -- setup_gitea_ssh
   step "gitea ssh proxy" gitea_ssh_reachable -- add_gitea_ssh_proxy
   step "tea ssh host" tea_ssh_host_set -- set_tea_ssh_host
   # tea asks before falling back to a login that isn't the default, in every repo it can't match to one
   step "tea default login" [ "$(tea_login default)" = true ] -- tea login default "$(tea_login name)"
 }
-
-# -- Cleanup --
 
 declare -a _CLEANUP_DIRS=()
 SUDO_KEEPALIVE_PID=""
@@ -322,7 +362,7 @@ keep_sudo_warm() {
     sudo -n true
     sleep 50
   done) &
-  SUDO_KEEPALIVE_PID=$! # cleanup() reaps this
+  SUDO_KEEPALIVE_PID=$!
 }
 
 mktempd() {
@@ -336,10 +376,7 @@ install_system_file() {
   sudo install -D -m "${3:-0644}" "$1" "$2"
 }
 
-# -- Modules --
-
-# run_modules [--only <module>]: runs preflight, then each module named in MODULES in order.
-# --only always runs preflight before running the provided module.
+# run_modules [--only <module>]: runs preflight, then every module in MODULES or just the named one.
 # A module is modules/<name>.sh in the current directory and defines run_<name>.
 run_modules() {
   local only="" m

@@ -144,10 +144,6 @@ M.process_icons = {
 		{ Foreground = { Color = palette.lavender } },
 		{ Text = wezterm.nerdfonts.cod_gist_secret },
 	},
-	["spotify_player"] = {
-		{ Foreground = { Color = palette.green } },
-		{ Text = wezterm.nerdfonts.md_spotify },
-	},
 	["ssh"] = {
 		{ Foreground = { Color = palette.lavender } },
 		{ Text = wezterm.nerdfonts.md_ssh },

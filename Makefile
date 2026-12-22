@@ -29,10 +29,5 @@ sync_dots:
 	touch $(HOME)/.gitconfig_local
 
 
-sync_icons:
-	cp -f $(CURRENT_DIR)/icons/wezterm.icns /Applications/WezTerm.app/Contents/Resources/terminal.icns
-	rm -f /var/folders/*/*/*/com.apple.dock.iconcache
-	rm -rf /var/folders/*/*/*/com.apple.iconservices*
-
 sync_fonts:
 	-cp -vn $(CURRENT_DIR)/fonts/* ~/Library/Fonts/

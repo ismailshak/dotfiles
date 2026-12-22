@@ -7,6 +7,5 @@ asmvik/formulae/skhd
 asmvik/formulae/yabai
 lazygit
 qmk/qmk/qmk
-spotify_player
 tree
 wget
