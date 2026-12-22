@@ -12,6 +12,9 @@ return {
 	-- Wezterm updates
 	check_for_updates = false,
 
+	-- Terminal type
+	term = "wezterm",
+
 	-- System bell
 	audible_bell = "Disabled",
 
