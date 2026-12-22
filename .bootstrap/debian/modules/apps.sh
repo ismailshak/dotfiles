@@ -51,7 +51,7 @@ run_apps() {
   step "apps SSH key" sudo test -f "${APPS_DIR}/.ssh/id_ed25519" -- setup_apps_ssh
   step "compose repo" test -d "${APPS_DIR}/atlas" -- clone_compose_repo
   step "docker.service" systemctl is-active docker.service -- sudo systemctl enable --now docker.service
-  step "apps.service" test -f "$APPS_SERVICE_FILE" -- install_apps_unit
+  step "apps.service" cmp -s config/systemd/apps.service "$APPS_SERVICE_FILE" -- install_apps_unit
   step "stack up" systemctl is-active apps.service -- sudo systemctl restart apps.service
   note "status: systemctl status apps.service   |   logs: journalctl -u apps.service -f"
 }

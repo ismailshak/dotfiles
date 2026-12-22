@@ -35,6 +35,12 @@ install_backup_unit() {
   sudo systemctl enable --now restic-backup.timer
 }
 
+backup_unit_current() {
+  cmp -s config/systemd/restic-backup.service /etc/systemd/system/restic-backup.service &&
+    cmp -s config/systemd/restic-backup.timer /etc/systemd/system/restic-backup.timer &&
+    systemctl is-enabled --quiet restic-backup.timer
+}
+
 run_backups() {
   phase "Snapshots & Backups"
 
@@ -49,7 +55,7 @@ run_backups() {
   # Linked because the restic unit runs from systemd, which doesn't read mise's install dir on the shell's PATH
   step "restic → /usr/local/bin" mise_binary_linked restic -- link_mise_binary restic
   step "restic env file" false -- configure_restic_env "$RESTIC_REPOSITORY" "$RESTIC_PASSWORD" "$BACKBLAZE_KEY_ID" "$BACKBLAZE_APP_KEY" "$HC_URL"
-  step "install backup-server.sh" test -f /usr/local/bin/backup-server.sh -- install_system_file bin/backup-server.sh /usr/local/bin/backup-server.sh 755
-  step "restic-backup.service" systemctl is-enabled restic-backup.timer -- install_backup_unit
-  step "install restore-server.sh" test -f /usr/local/bin/restore-server.sh -- install_system_file bin/restore-server.sh /usr/local/bin/restore-server.sh 755
+  step "install backup-server.sh" cmp -s bin/backup-server.sh /usr/local/bin/backup-server.sh -- install_system_file bin/backup-server.sh /usr/local/bin/backup-server.sh 755
+  step "restic-backup.service" backup_unit_current -- install_backup_unit
+  step "install restore-server.sh" cmp -s bin/restore-server.sh /usr/local/bin/restore-server.sh -- install_system_file bin/restore-server.sh /usr/local/bin/restore-server.sh 755
 }
