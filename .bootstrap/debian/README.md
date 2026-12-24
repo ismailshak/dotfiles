@@ -12,6 +12,7 @@ A profile is `profiles/<name>.sh`. It sets `MODULES`, and any variables the modu
 - `MISE_SYSTEM_WIDE` - `1` installs the mise tools for all users (see [mise](#mise)). Unset, they go in the user's home like on macOS.
 - `INSTALL_CLAUDE` - `1` installs Claude Code in the user's home.
 - `SETUP_GITEA` - `1` logs `tea` in to Gitea and uploads an SSH key.
+- `CLONE_ACTIVE_REPOS` - `1` clones my active GitHub repos as well as the neovim config. Unset, `repos` clones only the neovim config.
 
 The modules, each in `modules/<name>.sh`:
 
@@ -25,7 +26,7 @@ The modules, each in `modules/<name>.sh`:
 - `apps` - the compose stack and the user it runs as
 - `health` - upgrade policy, firewall and logs
 - `backups` - scheduled backups and the restore script
-- `repos` - my GitHub repos and the neovim setup
+- `repos` - my active GitHub repos and the neovim setup
 
 [`lib.sh`](./lib.sh) holds the helpers more than one module uses.
 

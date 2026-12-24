@@ -1,9 +1,8 @@
 #!/usr/bin/env sh
 #
 # Clones this repo to /tmp/dotfiles and runs the bootstrap for the current OS.
-# Arguments after `sh -s --` are passed to bootstrap.sh. `--only <module>` runs one module.
 #
-# macOS:  curl -fsSL https://raw.githubusercontent.com/ismailshak/dotfiles/main/.bootstrap/install.sh | sh
+# macOS:  curl -fsSL https://raw.githubusercontent.com/ismailshak/dotfiles/main/.bootstrap/install.sh | sh -s -- --personal
 # Debian: wget -qO- https://raw.githubusercontent.com/ismailshak/dotfiles/main/.bootstrap/install.sh | sh -s -- --wsl
 
 set -e
@@ -11,7 +10,7 @@ set -e
 REPO_URL="https://github.com/ismailshak/dotfiles.git"
 DEST="/tmp/dotfiles"
 
-# The Homebrew installer doesn't allow running as root and the debian bootstrap sets up the current user
+# Homebrew doesn't install as root, and the Debian bootstrap sets up the user who runs it.
 if [ "$(id -u)" -eq 0 ]; then
   echo "Do not run as root or with sudo"
   exit 1
@@ -20,7 +19,7 @@ fi
 case "$(uname -s)" in
 Darwin)
   platform=macos
-  # Needed primarily for git
+  # git comes with the Xcode Command Line Tools.
   if ! xcode-select -p >/dev/null 2>&1; then
     xcode-select --install
     echo "Finish the Xcode Command Line Tools install, then run this script again"

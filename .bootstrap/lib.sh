@@ -88,7 +88,7 @@ step() {
 }
 
 # confirm <question> [Y|N]: returns 0 on yes; an empty answer takes the default.
-# Reads /dev/tty like ask does, because under `curl | sh` stdin is the pipe.
+# It reads /dev/tty because stdin is the pipe under `curl | sh`.
 confirm() {
   local q=$1 default=${2:-N} reply
   tty "$q [$([[ $default == [Yy] ]] && echo Y/n || echo y/N)] "
@@ -140,7 +140,7 @@ ask_multiline() {
 # The name and email go in ~/.gitconfig_local because the dotfiles repo is public. .gitconfig includes that file.
 git_identity_set() {
   [[ -n $(git config --file "$USER_HOME/.gitconfig_local" user.name 2>/dev/null) &&
-    -n $(git config --file "$USER_HOME/.gitconfig_local" user.email 2>/dev/null) ]]
+  -n $(git config --file "$USER_HOME/.gitconfig_local" user.email 2>/dev/null) ]]
 }
 
 # ask_git_identity: prompts for GIT_NAME and GIT_EMAIL unless the identity is already set. An empty answer asks again.
@@ -215,7 +215,7 @@ install_claude() {
 # ~/.zshenv holds machine-local entries such as tokens
 CLAUDE_DENY_ZSHENV="Read(~/.zshenv)"
 
-# edit_claude_settings <jq args...>: rewrites settings.json through jq, so keys the filter doesn't name stay
+# edit_claude_settings <jq args...>: applies a jq filter to settings.json
 edit_claude_settings() {
   mkdir -p "$(dirname "$CLAUDE_SETTINGS")"
   [[ -s $CLAUDE_SETTINGS ]] || echo '{}' >"$CLAUDE_SETTINGS"
@@ -244,7 +244,7 @@ export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$USER_HOME/.config}"
 TEA_CONFIG="$XDG_CONFIG_HOME/tea/config.yml"
 GITEA_SSH_KEY_PATH="$USER_HOME/.ssh/id_ed25519_gitea"
 
-# tea_login <field>: a field of the first tea login, empty when there is none
+# tea_login <field>: prints a field of the first tea login, or nothing when there isn't one
 tea_login() { tea login list -o json 2>/dev/null | jq -r ".[0].$1 // empty"; }
 
 # Prints "<host> <port>" from the first repo's SSH clone URL, because Gitea's API doesn't return its SSH host.
@@ -292,7 +292,7 @@ setup_gitea_ssh() {
 
 GITEA_SSH_PROXY="cloudflared access ssh --hostname %h"
 
-# gitea_ssh_reachable [ssh options...]: git can log in to Gitea over SSH
+# gitea_ssh_reachable [ssh options...]: succeeds when SSH can log in to Gitea
 gitea_ssh_reachable() {
   local host port
   read -r host port < <(gitea_ssh_target)
@@ -312,7 +312,7 @@ add_gitea_ssh_proxy() {
   chmod 600 "$ssh_config"
 }
 
-# tea login add sets ssh_host to the web host. tea finds the login for an SSH remote by its ssh_host.
+# tea matches an SSH remote to a login by ssh_host, but tea login add sets ssh_host to the web host.
 tea_ssh_host_set() {
   local host port
   read -r host port < <(gitea_ssh_target)
@@ -326,7 +326,7 @@ set_tea_ssh_host() {
     yq -i '(.logins[] | select(.name == strenv(NAME))) |= (.ssh_host = strenv(HOST) | .ssh_key = strenv(KEY))' "$TEA_CONFIG"
 }
 
-# gitea_steps: logs tea in to Gitea and uploads an SSH key. It asks for the domain so the repo doesn't hold it. A blank answer skips Gitea.
+# The Gitea domain is a prompt because this repo is public.
 gitea_steps() {
   local GITEA_URL=""
   if [[ -z $(tea_login name) ]]; then
@@ -339,8 +339,51 @@ gitea_steps() {
   step "gitea ssh" gitea_ssh_key_added -- setup_gitea_ssh
   step "gitea ssh proxy" gitea_ssh_reachable -- add_gitea_ssh_proxy
   step "tea ssh host" tea_ssh_host_set -- set_tea_ssh_host
-  # tea asks before falling back to a login that isn't the default, in every repo it can't match to one
+  # Without a default login, tea asks for confirmation in every repo it can't match to a login.
   step "tea default login" [ "$(tea_login default)" = true ] -- tea login default "$(tea_login name)"
+}
+
+usage_error() {
+  local -a profiles=(profiles/*.sh)
+  profiles=("${profiles[@]#profiles/}")
+  profiles=("${profiles[@]%.sh}")
+
+  tty_ln "$1"
+  tty_ln "Usage: bootstrap.sh --<profile> [--only <module>]"
+  tty_ln "Profiles: ${profiles[*]/#/--}"
+  exit 1
+}
+
+# select_profile <args...>: sets PROFILE from the flag that names a file in profiles/, and ARGS to the other arguments.
+# There is no default because the wrong profile would set the machine up as a different one.
+select_profile() {
+  local -a selected=()
+
+  ARGS=()
+  while (($#)); do
+    if [[ $1 == --* && -f profiles/${1#--}.sh ]]; then
+      selected+=("${1#--}")
+    else
+      ARGS+=("$1")
+    fi
+    shift
+  done
+
+  if ((${#selected[@]} != 1)); then
+    # The error names the first unknown argument. --only and its module are valid, so the loop skips them.
+    local i message="Pass exactly one profile flag."
+    for ((i = 0; i < ${#ARGS[@]}; i++)); do
+      if [[ ${ARGS[i]} == --only ]]; then
+        i=$((i + 1))
+      else
+        message="Unknown argument '${ARGS[i]}'. $message"
+        break
+      fi
+    done
+    usage_error "$message"
+  fi
+  # shellcheck disable=SC2034
+  PROFILE=${selected[0]}
 }
 
 declare -a _CLEANUP_DIRS=()
@@ -380,12 +423,13 @@ install_system_file() {
 # A module is modules/<name>.sh in the current directory and defines run_<name>.
 run_modules() {
   local only="" m
-  if [[ ${1:-} == --only ]]; then
-    only=${2:-}
-    if [[ " ${MODULES[*]} " != *" $only "* ]]; then
-      echo "Unknown module '$only'. Modules: ${MODULES[*]}" >&3
-      return 1
-    fi
+  if (($#)); then
+    [[ $1 == --only ]] || usage_error "Unknown argument '$1'."
+    (($# >= 2)) || usage_error "--only needs a module. Modules: ${MODULES[*]}"
+    (($# == 2)) || usage_error "Unknown argument '$3'."
+    only=$2
+    # A name with a space could match two neighbours in the list and run neither
+    [[ $only != *" "* && " ${MODULES[*]} " == *" $only "* ]] || usage_error "Unknown module '$only'. Modules: ${MODULES[*]}"
   fi
 
   for m in preflight "${MODULES[@]}"; do

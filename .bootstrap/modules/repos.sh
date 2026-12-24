@@ -1,11 +1,19 @@
 #!/usr/bin/env bash
 #
-# .bootstrap/modules/repos.sh - clone my GitHub repos and set up neovim. Shared by macOS and Debian.
+# .bootstrap/modules/repos.sh - clone the neovim config and my active GitHub repos, then set up neovim
 #
-# (depends on gh auth)
+# gh has to be logged in first.
+
+NVIM_REPO="ismailshak/nvim"
+# Repos that haven't been pushed to in this many days aren't cloned.
+ACTIVE_REPO_DAYS=365
 
 clone_repo() {
   env GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=no" gh repo clone "$1" "$CODE_DIR/${1#*/}"
+}
+
+clone_step() {
+  step "clone: ${1#*/}" test -d "$CODE_DIR/${1#*/}" -- clone_repo "$1"
 }
 
 link_nvim_config() {
@@ -15,15 +23,22 @@ link_nvim_config() {
 
 run_repos() {
   phase "GitHub repos → $CODE_DIR"
-  # gh repo list stops at 30 repos unless it gets a limit
-  local repos
-  if repos=$(gh repo list --no-archived --limit 1000 --json nameWithOwner --jq '.[].nameWithOwner'); then
-    while read -r repo; do
-      [[ -n $repo ]] || continue
-      step "clone: ${repo#*/}" test -d "$CODE_DIR/${repo#*/}" -- clone_repo "$repo"
-    done <<<"$repos"
-  else
-    warn "Couldn't list the GitHub repos, so none were cloned. Rerun with --only repos."
+  # Cloned separately so neovim still gets set up when the listing fails or the filter leaves this repo out.
+  clone_step "$NVIM_REPO"
+
+  if [[ $CLONE_ACTIVE_REPOS == 1 ]]; then
+    # gh repo list returns 30 repos by default. --source leaves out forks.
+    # jq computes the cutoff because date's options differ between macOS and Linux.
+    local repos
+    if repos=$(gh repo list --source --no-archived --limit 1000 --json nameWithOwner,pushedAt \
+      --jq ".[] | select((.pushedAt | fromdateiso8601) > now - $ACTIVE_REPO_DAYS * 86400) | .nameWithOwner"); then
+      while read -r repo; do
+        [[ -n $repo && $repo != "$NVIM_REPO" ]] || continue
+        clone_step "$repo"
+      done <<<"$repos"
+    else
+      warn "Couldn't list the GitHub repos, so only the neovim config was cloned. Rerun with --only repos."
+    fi
   fi
 
   if [[ ! -d $CODE_DIR/nvim ]]; then

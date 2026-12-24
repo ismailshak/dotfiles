@@ -50,11 +50,13 @@ run_packages() {
   gh_ssh_steps
   ask_git_identity
   step "git identity" git_identity_set -- set_git_identity "$GIT_NAME" "$GIT_EMAIL"
-  gitea_steps
+  if [[ $SETUP_GITEA == 1 ]]; then gitea_steps; fi
   step "dotfiles" test -d "$CODE_DIR/dotfiles" -- clone_dotfiles
-  step "claude code" test -x "$USER_HOME/.local/bin/claude" -- install_claude
-  step "claude statusline" claude_statusline_set -- set_claude_statusline
-  step "claude deny ~/.zshenv" claude_zshenv_denied -- deny_claude_zshenv
+  if [[ $INSTALL_CLAUDE == 1 ]]; then
+    step "claude code" test -x "$USER_HOME/.local/bin/claude" -- install_claude
+    step "claude statusline" claude_statusline_set -- set_claude_statusline
+    step "claude deny ~/.zshenv" claude_zshenv_denied -- deny_claude_zshenv
+  fi
   step "dotfiles sync" false -- make -C "$CODE_DIR/dotfiles" sync_dots
   warn_unlinked_dots
   step "mise trust" false -- mise trust "$HOME/.config/mise/config.toml"

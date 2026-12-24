@@ -1,6 +1,4 @@
 alfred
-discord
-dropbox
 firefox
 ghostty
 iterm2
